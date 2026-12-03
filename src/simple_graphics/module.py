@@ -877,22 +877,14 @@ class CollisionManager:
 class Sound:
     def __init__(self, sound_path, volume=50):
         pygame.mixer.init()
-        self._sound = pygame.mixer.Sound(sound_path)
-        self._channels = []
-        self._paused_channels = []
+        pygame.mixer.music.load(sound_path)
+        self._paused = False
         self._stopped = False
         self.volume = volume
 
     @property
     def is_paused(self):
-        active_channels = [
-            channel
-            for channel in self._channels
-            if channel.get_busy() and channel.get_sound() is self._sound
-        ]
-        return bool(active_channels) and all(
-            channel in self._paused_channels for channel in active_channels
-        )
+        return self._paused
 
     @property
     def volume(self):
@@ -903,44 +895,30 @@ class Sound:
         if not 0 <= value <= 100:
             raise ValueError(f"volume must be 0-100, you entered {value}")
         self._volume = value
-        self._sound.set_volume(value / 100)
+        pygame.mixer.music.set_volume(value / 100)
 
     def play(self):
-        channel = self._sound.play()
-        if channel is not None:
-            self._channels = [
-                active_channel
-                for active_channel in self._channels
-                if active_channel.get_busy()
-                and active_channel.get_sound() is self._sound
-            ]
-            self._channels.append(channel)
-            self._stopped = False
-        return channel
+        if self._paused or pygame.mixer.music.get_busy():
+            return
+        pygame.mixer.music.play()
+        self._stopped = False
 
     def stop(self):
-        self._sound.stop()
-        self._channels.clear()
-        self._paused_channels.clear()
+        pygame.mixer.music.stop()
+        self._paused = False
         self._stopped = True
 
     def pause(self):
-        self._paused_channels.clear()
-        self._channels = [
-            channel
-            for channel in self._channels
-            if channel.get_busy() and channel.get_sound() is self._sound
-        ]
-        for channel in self._channels:
-            channel.pause()
-            self._paused_channels.append(channel)
+        if pygame.mixer.music.get_busy():
+            pygame.mixer.music.pause()
+            self._paused = True
 
     def resume(self):
-        for channel in self._paused_channels:
-            if channel.get_busy() and channel.get_sound() is self._sound:
-                channel.unpause()
-        self._paused_channels.clear()
-        if self._stopped:
+        if self._paused:
+            pygame.mixer.music.unpause()
+            self._paused = False
+            self._stopped = False
+        elif self._stopped:
             self.play()
 
 
