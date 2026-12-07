@@ -6,6 +6,15 @@ from inspect import signature, currentframe
 from math import pi, cos, sin, radians
 from typing import Callable
 
+try:
+    import vlc
+
+    _instance = vlc.Instance()
+    _vlc_error = None
+except (ImportError, OSError) as exc:
+    _instance = None
+    _vlc_error = exc
+
 _shapes = []
 _ontick = {}
 _key_funcs = {}
@@ -876,8 +885,12 @@ class CollisionManager:
 
 class Sound:
     def __init__(self, sound_path, volume=50):
-        pygame.mixer.init()
-        pygame.mixer.music.load(sound_path)
+        if _instance is None:
+            raise RuntimeError(
+                "Sound requires python-vlc and VLC's libVLC runtime. Install "
+                "python-vlc and the VLC media player, then restart Python."
+            ) from _vlc_error
+        self.sound = _instance.media_player_new(sound_path)
         self._paused = False
         self._stopped = False
         self.volume = volume
@@ -895,27 +908,27 @@ class Sound:
         if not 0 <= value <= 100:
             raise ValueError(f"volume must be 0-100, you entered {value}")
         self._volume = value
-        pygame.mixer.music.set_volume(value / 100)
+        self.sound.audio_set_volume(value)
 
     def play(self):
-        if self._paused or pygame.mixer.music.get_busy():
+        if self.is_paused or self.sound.is_playing():
             return
-        pygame.mixer.music.play()
+        self.sound.play()
         self._stopped = False
 
     def stop(self):
-        pygame.mixer.music.stop()
+        self.sound.stop()
         self._paused = False
         self._stopped = True
 
     def pause(self):
-        if pygame.mixer.music.get_busy():
-            pygame.mixer.music.pause()
+        if self.sound.is_playing():
+            self.sound.set_pause(1)
             self._paused = True
 
     def resume(self):
         if self._paused:
-            pygame.mixer.music.unpause()
+            self.sound.set_pause(0)
             self._paused = False
             self._stopped = False
         elif self._stopped:
