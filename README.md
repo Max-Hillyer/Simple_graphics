@@ -325,6 +325,23 @@ group.remove(r2, t1)
 ```
 ---
 
+## Sound
+Sound initialization works similarly to object initialization. 
+```python
+theme = Sound(sound_path, volume)
+theme.play()
+run(100,100)
+```
+
+Methods:
+| Method | Purpose |
+| :--- | :---: 
+| `play()`| plays the sound
+| `stop()` | stops playing the sound entirely
+| `pause()` | pauses the sound
+| `resume()` | unpauses the sound if paused, starts again if stopped
+
+
 ## Run
 
 `run()` is the main Simple Graphics function. It creates a screen where all
